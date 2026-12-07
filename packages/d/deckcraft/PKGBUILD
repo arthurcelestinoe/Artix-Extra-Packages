@@ -1,0 +1,105 @@
+# SPDX-FileCopyrightText: 2026 Arthur Celestino <138810414+arthurcelestinoe@users.noreply.github.com>
+# SPDX-License-Identifier: 0BSD
+# Maintainer: Arthur Celestino <138810414+arthurcelestinoe@users.noreply.github.com>
+#
+# DeckCraft, from the ArtCraft Crafting Apps, built the way the upstream stable
+# release is (packaging/linux/package.sh and the release workflow): the GUI and
+# deckcraft-cli, with the craft-fonts commit the release embeds.
+#
+# The ArtCraft brand terms (docs/brand/LICENSE-brand.txt) require modified
+# builds to drop the ArtCraft name, wordmark and mark, and allow a plain-text
+# credit. remove-artcraft-branding.patch does that: it drops the ArtCraft
+# logos, community and website links, credits the project in About as
+# "Based on DeckCraft by the ArtCraft team", and points the AppStream
+# metadata at the upstream repository and at this repository's issues.
+# The app keeps its own name and icon, which are MIT OR Apache-2.0.
+#
+# The app's own updater leaves a /usr/bin install made by a package named
+# "deckcraft" to pacman, so it needs no patch to stop self-updating.
+#
+# When bumping pkgver, update _fonts to the craft-fonts-ref in
+# .github/workflows/release.yml (prepare() fails if they differ).
+
+pkgname=deckcraft
+_appid=ai.storyteller.deckcraft
+pkgver=0.20.0
+pkgrel=1
+_fonts=37827adc41fd165f9a9234ac40f94dbad353aa69
+pkgdesc="Native presentation app that opens and saves PowerPoint decks"
+arch=(x86_64)
+url="https://github.com/storytold/deckcraft"
+license=('MIT OR Apache-2.0' 'OFL-1.1')
+# Windowing (Wayland/X11, xkbcommon) and the GPU (Vulkan, EGL/GL) are loaded
+# at run time, so they don't show up as ELF dependencies.
+depends=(alsa-lib
+         gcc-libs
+         glibc
+         hicolor-icon-theme
+         libglvnd
+         libx11
+         libxcb
+         libxcursor
+         libxi
+         libxkbcommon
+         libxkbcommon-x11
+         libxrandr
+         vulkan-icd-loader
+         wayland)
+makedepends=(cargo)
+optdepends=('xdg-desktop-portal: native file dialogs')
+# Rust LTO comes from the release profile; makepkg's LTO flags only reach C code.
+options=(!lto)
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+        "craft-fonts-$_fonts.tar.gz::https://github.com/storytold/craft-fonts/archive/$_fonts.tar.gz"
+        "remove-artcraft-branding.patch")
+sha256sums=('3eeca5e71c3ee75d050a4e6f9017921bcb59e1a643c775eabc7e33b3b54f2436'
+            '64c213260ee643c99edb1300ff047a2a00b270d7efef4aa943fec78641fdfef0'
+            'c060dedde488cea67b0362ee13fb9a8bbc35c927f422a9b5c2e19dd0ac56772e')
+
+prepare() {
+	cd "$pkgname-$pkgver"
+
+	local ref
+	ref=$(sed -n 's/^ *craft-fonts-ref: *\([0-9a-f]\{40\}\).*/\1/p' .github/workflows/release.yml)
+	if [[ $ref != "$_fonts" ]]; then
+		echo "release.yml embeds craft-fonts $ref, but _fonts is $_fonts" >&2
+		return 1
+	fi
+
+	patch -Np1 -i "$srcdir/remove-artcraft-branding.patch"
+
+	export RUSTUP_TOOLCHAIN=stable
+	cargo fetch --locked --target "$(rustc --print host-tuple)"
+}
+
+build() {
+	cd "$pkgname-$pkgver"
+	export RUSTUP_TOOLCHAIN=stable
+	export CARGO_TARGET_DIR=target
+	export CRAFT_FONTS_DIR="$srcdir/craft-fonts-$_fonts"
+	export CRAFT_FONTS_REQUIRED=1
+	export DECKCRAFT_BUILD_DATE=$(date -u -d "@$SOURCE_DATE_EPOCH" +%F)
+	cargo build --frozen --release -p deckcraft -p deckcraft-cli
+}
+
+package() {
+	cd "$pkgname-$pkgver"
+	install -Dm755 target/release/deckcraft target/release/deckcraft-cli -t "$pkgdir/usr/bin/"
+
+	local linux=packaging/linux
+	install -Dm644 "$linux/$_appid.desktop" -t "$pkgdir/usr/share/applications/"
+	install -Dm644 "$linux/$_appid.mime.xml" "$pkgdir/usr/share/mime/packages/$_appid.xml"
+	install -d "$pkgdir/usr/share/metainfo"
+	sed -e "s/@VERSION@/$pkgver/g" -e "s/@DATE@/$(date -u -d "@$SOURCE_DATE_EPOCH" +%F)/g" \
+		"$linux/$_appid.metainfo.xml.in" >"$pkgdir/usr/share/metainfo/$_appid.metainfo.xml"
+	install -d "$pkgdir/usr/share/icons"
+	cp -r --no-preserve=ownership assets/app-icon/hicolor "$pkgdir/usr/share/icons/"
+
+	install -Dm644 NOTICE ATTRIBUTION.md -t "$pkgdir/usr/share/doc/$pkgname/"
+	install -Dm644 LICENSE-MIT LICENSE-APACHE -t "$pkgdir/usr/share/licenses/$pkgname/"
+	# Licences of the embedded craft-fonts, named as the upstream packages do.
+	local ofl
+	for ofl in "$srcdir/craft-fonts-$_fonts"/fonts/*/OFL.txt; do
+		install -Dm644 "$ofl" "$pkgdir/usr/share/licenses/$pkgname/OFL-$(basename "$(dirname "$ofl")").txt"
+	done
+}

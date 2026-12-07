@@ -1,0 +1,6 @@
+[pdfcraft]
+source = "github"
+github = "storytold/pdfcraft"
+# Stable releases only: the nightlies are published as pre-releases.
+use_latest_release = true
+prefix = "v"

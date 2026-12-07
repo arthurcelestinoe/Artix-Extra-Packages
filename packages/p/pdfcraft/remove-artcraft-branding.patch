@@ -1,0 +1,278 @@
+diff -ruN a/apps/pdfcraft-cli/src/main.rs b/apps/pdfcraft-cli/src/main.rs
+--- a/apps/pdfcraft-cli/src/main.rs
++++ b/apps/pdfcraft-cli/src/main.rs
+@@ -94,7 +94,7 @@
+     "\
+ pdfcraft-cli ui     --control PORT (--control-token-file FILE | --control-token TOKEN) <method> [key=value …] [--out shot.png]
+                                                            drive a running app started with --control PORT
+-help and feedback: https://discord.gg/artcraft"
++source: https://github.com/storytold/pdfcraft"
+ );
+ 
+ fn main() -> ExitCode {
+@@ -197,8 +197,6 @@
+ 
+ fn version() -> Result<(), CliError> {
+     stdout_line(format_args!("pdfcraft-cli {}", pdfcraft_engine::build_info::version()))?;
+-    stdout_line(format_args!("Discord: {}  (help and feedback)", pdfcraft_engine::links::DISCORD))?;
+-    stdout_line(format_args!("Web:     {}", pdfcraft_engine::links::APP_PAGE))?;
+     stdout_line(format_args!("Source:  {}", pdfcraft_engine::links::GITHUB))?;
+     Ok(())
+ }
+diff -ruN a/crates/automation/src/mcp.rs b/crates/automation/src/mcp.rs
+--- a/crates/automation/src/mcp.rs
++++ b/crates/automation/src/mcp.rs
+@@ -136,7 +136,7 @@
+                 Ok(json!({
+                     "protocolVersion": version,
+                     "capabilities": { "tools": { "listChanged": false }, "resources": { "listChanged": false, "subscribe": false } },
+-                    "serverInfo": { "name": "pdfcraft", "title": "PdfCraft", "version": env!("CARGO_PKG_VERSION"), "websiteUrl": pdfcraft_engine::links::APP_PAGE },
++                    "serverInfo": { "name": "pdfcraft", "title": "PdfCraft", "version": env!("CARGO_PKG_VERSION"), "websiteUrl": pdfcraft_engine::links::GITHUB },
+                     "instructions": if self.compact { format!("{INSTRUCTIONS}{COMPACT_INSTRUCTIONS}") } else { INSTRUCTIONS.to_string() },
+                 }))
+             }
+diff -ruN a/crates/engine/src/commands.rs b/crates/engine/src/commands.rs
+--- a/crates/engine/src/commands.rs
++++ b/crates/engine/src/commands.rs
+@@ -465,10 +465,7 @@
+     c("prepress.hairlines", "Fix hairlines…", None, None, Modification, "minus"),
+     c("page.properties", "Page properties…", PAGES, None, Modification, "info"),
+     c("help.shortcuts", "Keyboard shortcuts", HELP, None, Nothing, "circle-help"),
+-    c("help.discord", "Join the ArtCraft Discord", HELP, None, Nothing, "messages-square"),
+-    c("help.app_page", "PdfCraft web page", HELP, None, Nothing, "globe"),
+     c("help.github", "PdfCraft on GitHub", HELP, None, Nothing, "code-xml"),
+-    c("help.website", "ArtCraft website", HELP, None, Nothing, "open"),
+     c("help.check_updates", "Check for updates…", HELP, None, Nothing, "cloud"),
+     c("help.about", "About PdfCraft", HELP, None, Nothing, "info"),
+ ];
+diff -ruN a/crates/engine/src/links.rs b/crates/engine/src/links.rs
+--- a/crates/engine/src/links.rs
++++ b/crates/engine/src/links.rs
+@@ -22,13 +22,9 @@
+     pub icon: &'static str,
+ }
+ 
+-/// In the order they are shown. Discord comes first: it is where people get help fastest.
+-pub const LINKS: &[Link] = &[
+-    Link { command: "help.discord", label: "Join the ArtCraft Discord", url: DISCORD, icon: "messages-square" },
+-    Link { command: "help.app_page", label: "PdfCraft web page", url: APP_PAGE, icon: "globe" },
+-    Link { command: "help.github", label: "PdfCraft on GitHub", url: GITHUB, icon: "code-xml" },
+-    Link { command: "help.website", label: "ArtCraft website", url: WEBSITE, icon: "open" },
+-];
++/// In the order they are shown. Artix Extra Packages builds keep only the source link: the community
++/// and website links carry the ArtCraft name (ArtCraft brand terms for modified builds).
++pub const LINKS: &[Link] = &[Link { command: "help.github", label: "PdfCraft on GitHub", url: GITHUB, icon: "code-xml" }];
+ 
+ pub fn for_command(id: &str) -> Option<&'static Link> {
+     LINKS.iter().find(|l| l.command == id)
+diff -ruN a/crates/ui-egui/src/brand.rs b/crates/ui-egui/src/brand.rs
+--- a/crates/ui-egui/src/brand.rs
++++ b/crates/ui-egui/src/brand.rs
+@@ -1,13 +0,0 @@
+-//! The ArtCraft mark and wordmarks, drawn from the SVGs in `docs/brand/` exactly as shipped (AGENTS.md §1.2: the
+-//! logos are used unmodified). The pictures come from the framework's SVG source, which bounds the decode and draws
+-//! nothing for bytes it cannot read.
+-
+-use craft::ui::contract::Show as _;
+-use craft::ui::display::{Picture, PictureSize};
+-
+-const MARK: &[u8] = include_bytes!("../../../docs/brand/artcraft-mark.svg");
+-
+-/// The square ArtCraft mark at `size`.
+-pub(crate) fn mark(ui: &mut egui::Ui, size: PictureSize) {
+-    let _ = Picture::svg("ArtCraft".to_string(), MARK).extent(size).show(ui);
+-}
+diff -ruN a/crates/ui-egui/src/chrome.rs b/crates/ui-egui/src/chrome.rs
+--- a/crates/ui-egui/src/chrome.rs
++++ b/crates/ui-egui/src/chrome.rs
+@@ -4,7 +4,7 @@
+ use craft::keymap::CommandRef;
+ use craft::menu::ThemeChoice;
+ use craft::theme::ModeChoice;
+-use craft::ui::buttons::{Button, IconButton};
++use craft::ui::buttons::IconButton;
+ use craft::ui::contract::{Bind, Outcome as _, Props as _, Show as _, ShowContainer as _};
+ use craft::ui::menu::{Menu, MenuItem};
+ use craft::ui::popover::DropVeil;
+@@ -99,7 +99,6 @@
+     let theme_label = format!("{}: {theme_label}", tl!("Display theme"));
+     let out = TitleBar::new()
+         .trailing(|ui, _| {
+-            Button::command("help.discord").label("Discord").icon(IconId::new("messages-square")).tooltip(tl!("Join the ArtCraft Discord")).show(ui);
+             IconButton::command(IconId::new("circle-help"), "help.shortcuts").show(ui);
+             let theme_button = IconButton::command(IconId::new(theme_icon), ThemeChoice::NextMode.command()).label(theme_label.clone()).show(ui);
+             let opener = theme_button.response().clone();
+diff -ruN a/crates/ui-egui/src/dialogs/about.rs b/crates/ui-egui/src/dialogs/about.rs
+--- a/crates/ui-egui/src/dialogs/about.rs
++++ b/crates/ui-egui/src/dialogs/about.rs
+@@ -1,31 +1,20 @@
+ //! Help ▸ About: the framework's hosted About dialog over the app's info and the baked credits.
+ 
+ use craft::behavior::IconId;
+-use craft::ui::patterns::form_dialogs::{AboutImage, AboutInfo, AboutLink, AboutTab, HostedAbout};
++use craft::ui::patterns::form_dialogs::{AboutInfo, AboutLink, AboutTab, HostedAbout};
+ 
+ use crate::PdfCraftApp;
+ 
+-/// The ArtCraft mark, unmodified (AGENTS.md §1.2); the framework draws it through its SVG picture.
+-const MARK: &[u8] = include_bytes!("../../../../docs/brand/artcraft-mark.svg");
+-/// The ArtCraft wordmark for a light theme.
+-const LOGO: &[u8] = include_bytes!("../../../../docs/brand/artcraft-logo.svg");
+-/// The ArtCraft wordmark for a dark theme, which the light one would not read on.
+-const LOGO_WHITE: &[u8] = include_bytes!("../../../../docs/brand/artcraft-logo-white.svg");
+-
+-/// What the About tab shows: PdfCraft's name, blurb and version, the ArtCraft brand, and the community links.
++/// What the About tab shows: PdfCraft's name, blurb and version, and the source link. Artix Extra Packages
++/// builds carry no ArtCraft marks (ArtCraft brand terms for modified builds), only the plain-text credit.
+ fn info() -> AboutInfo {
+     let info = AboutInfo::new(
+         "PdfCraft",
+-        tl!("A clean-room, open-source PDF application written in Rust. MIT OR Apache-2.0."),
++        "A clean-room, open-source PDF application written in Rust. MIT OR Apache-2.0.\nBased on PdfCraft by the ArtCraft team. Not an official release.",
+         pdfcraft_engine::build_info::version(),
+     )
+-    .mark(AboutImage::svg("ArtCraft", MARK))
+-    .part_of(AboutImage::svg("ArtCraft", LOGO).dark(LOGO_WHITE))
+     .built_with("Rendering: hayro (bootstrap) · UI: egui · Icons: Lucide (ISC) · Fonts: Inter, JetBrains Mono, Dancing Script (OFL)");
+-    info.links(pdfcraft_engine::links::LINKS.iter().enumerate().map(|(i, l)| {
+-        let label = if i == 0 { tl!("Join our Discord") } else { tl!(l.label) };
+-        AboutLink::new(label.to_string(), l.url).icon(IconId::new(l.icon))
+-    }))
++    info.links(pdfcraft_engine::links::LINKS.iter().map(|l| AboutLink::new(tl!(l.label).to_string(), l.url).icon(IconId::new(l.icon))))
+ }
+ 
+ impl PdfCraftApp {
+diff -ruN a/crates/ui-egui/src/home.rs b/crates/ui-egui/src/home.rs
+--- a/crates/ui-egui/src/home.rs
++++ b/crates/ui-egui/src/home.rs
+@@ -8,12 +8,11 @@
+ use craft::keymap::CommandRef;
+ use craft::theme::TypeRole;
+ use craft::theme::variant::{Tone, Variant};
+-use craft::ui::buttons::{Button, IconButton};
++use craft::ui::buttons::Button;
+ use craft::ui::contract::Gap;
+ use craft::ui::contract::{ActivateOn, CollectionEvent, Pad, Props as _, Show as _, ShowCollection as _, ShowContainer as _, clicked};
+-use craft::ui::display::{PictureSize, Text};
+-use craft::ui::layout_components::{Row, Stack};
+-use craft::ui::list::ThumbSize;
++use craft::ui::display::Text;
++use craft::ui::layout_components::Stack;
+ use craft::ui::notices::Notice;
+ use craft::ui::runtime::env::Env;
+ use craft::ui::sections::{HeaderStrength, Section};
+@@ -22,7 +21,7 @@
+ use craft::ui::tile_grid::{CaptionPlace, GridZoom, Tile, TileGrid, TilePartEvent};
+ use pdfcraft_engine::catalog::{self, ToolGroup};
+ 
+-use crate::{PdfCraftApp, brand, panels::human_size};
++use crate::{PdfCraftApp, panels::human_size};
+ 
+ pub mod folders_ui;
+ 
+@@ -34,8 +33,6 @@
+     Open,
+     Unpin(&'static str),
+     PinTools,
+-    CloseCommunityCard,
+-    Link(&'static str),
+ }
+ 
+ /// Recommended actions use the compact cards, followed by the file picker.
+@@ -141,7 +138,6 @@
+ 
+     let pinned_tools: Vec<&'static ToolGroup> = app.pinned_tools.iter().filter_map(|id| catalog::group(id)).collect();
+     let recommended: Vec<&'static ToolGroup> = RECOMMENDED.iter().filter(|id| !app.is_tool_pinned(id)).filter_map(|id| catalog::group(id)).collect();
+-    let community_card = !app.community_card_closed;
+     let asked = RefCell::new(Vec::new());
+ 
+     // PLAN: assumed fields `recent_view: RecentView` and `recent_sort: RecentSort` on PdfCraftApp (pdf-hub-w1).
+@@ -160,30 +156,6 @@
+         .section(StartPlace::BeforeRecent, |ui, _| {
+             let _ = Text::new(tl!("Welcome to PdfCraft").to_string()).role(TypeRole::Display).show(ui);
+             let _ = Text::new(tl!("An open-source PDF workbench — local, private, and scriptable.").to_string()).show(ui);
+-            if community_card {
+-                Stack::new().label(tl!("Join the ArtCraft community")).fill_width().surface(SurfaceKind::Raised).pad(Pad::Regular).show(
+-                    ui,
+-                    |ui, _| {
+-                        Row::new().show(ui, |ui, _| {
+-                            brand::mark(ui, PictureSize::Thumb(ThumbSize::Medium));
+-                            let _ = Text::new(tl!("Join the ArtCraft community").to_string()).role(TypeRole::Heading).show(ui);
+-                            if clicked(&IconButton::new(IconId::new("close")).id_salt("community-close").label(tl!("Close")).show(ui)) {
+-                                asked.borrow_mut().push(Asked::CloseCommunityCard);
+-                            }
+-                        });
+-                        let _ = Text::new(tl!("Get help, share feedback and follow development on Discord.").to_string()).show(ui);
+-                        Row::new().wrap(true).show(ui, |ui, _| {
+-                            for (i, link) in pdfcraft_engine::links::LINKS.iter().enumerate() {
+-                                let label = if i == 0 { tl!("Join our Discord") } else { tl!(link.label) };
+-                                let variant = if i == 0 { craft::theme::Variant::PRIMARY } else { craft::theme::Variant::SECONDARY };
+-                                if clicked(&Button::new(label.to_string()).variant(variant).icon(IconId::new(link.icon)).show(ui)) {
+-                                    asked.borrow_mut().push(Asked::Link(link.command));
+-                                }
+-                            }
+-                        });
+-                    },
+-                );
+-            }
+             Stack::new().label(tl!("Recommended tools")).fill_width().surface(SurfaceKind::Raised).pad(Pad::Regular).show(ui, |ui, _| {
+                 let _ = Text::new(tl!("Recommended tools").to_string()).role(TypeRole::Heading).show(ui);
+                 recommended_grid(ui, &recommended, &asked);
+@@ -254,10 +226,6 @@
+             Asked::Unpin(id) => app.unpin_tool(id),
+             // PLAN: assumed `PdfCraftApp::open_pin_tools(&mut self)` (pdf-dialogs-w9).
+             Asked::PinTools => app.open_pin_tools(),
+-            Asked::CloseCommunityCard => app.community_card_closed = true,
+-            Asked::Link(id) => {
+-                app.execute(ui.ctx(), id);
+-            }
+         }
+     }
+ }
+diff -ruN a/crates/ui-egui/src/lib.rs b/crates/ui-egui/src/lib.rs
+--- a/crates/ui-egui/src/lib.rs
++++ b/crates/ui-egui/src/lib.rs
+@@ -88,7 +88,6 @@
+ pub use workflows::ocr_verify::{OcrVerify, Phase};
+ 
+ mod app;
+-pub(crate) mod brand;
+ pub(crate) mod colour_picker;
+ pub(crate) mod credits_data;
+ pub mod fonts;
+diff -ruN a/crates/ui-egui/src/menus.rs b/crates/ui-egui/src/menus.rs
+--- a/crates/ui-egui/src/menus.rs
++++ b/crates/ui-egui/src/menus.rs
+@@ -219,7 +219,7 @@
+ ];
+ const WINDOW: &[&str] = &["view.next_tab", "view.previous_tab"];
+ const HELP: &[&str] =
+-    &["help.shortcuts", SEP, "help.app_page", "help.github", "help.website", "help.discord", SEP, "help.check_updates", SEP, "help.about"];
++    &["help.shortcuts", SEP, "help.github", SEP, "help.check_updates", SEP, "help.about"];
+ 
+ /// Where the menu bar lists command `id`: the English titles of its menu and submenu, top menu first,
+ /// as [`MenuBar`] builds them. The shortcuts window groups its rows by them. `None` for a command
+diff -ruN a/packaging/linux/ai.storyteller.pdfcraft.metainfo.xml.in b/packaging/linux/ai.storyteller.pdfcraft.metainfo.xml.in
+--- a/packaging/linux/ai.storyteller.pdfcraft.metainfo.xml.in
++++ b/packaging/linux/ai.storyteller.pdfcraft.metainfo.xml.in
+@@ -15,14 +15,17 @@
+       PdfCraft is an open-source PDF workbench. Read, comment on, fill in and sign PDFs;
+       organize, combine and split pages; edit, redact, protect and export documents.
+     </p>
++    <p>
++      This build is based on PdfCraft by the ArtCraft team. It is packaged by Artix Extra
++      Packages and is not an official release.
++    </p>
+   </description>
+   <launchable type="desktop-id">ai.storyteller.pdfcraft.desktop</launchable>
+   <icon type="stock">ai.storyteller.pdfcraft</icon>
+   <!-- Only url types known to appstream 0.15 (Ubuntu 22.04, where CI validates): no vcs-browser. -->
+-  <url type="homepage">https://getartcraft.com/apps/pdfcraft</url>
+-  <url type="bugtracker">https://github.com/storytold/pdfcraft/issues</url>
++  <url type="homepage">https://github.com/storytold/pdfcraft</url>
++  <url type="bugtracker">https://github.com/arthurcelestinoe/Artix-Extra-Packages/issues</url>
+   <url type="help">https://github.com/storytold/pdfcraft</url>
+-  <url type="contact">https://discord.gg/artcraft</url>
+   <categories>
+     <category>Office</category>
+     <category>Viewer</category>
