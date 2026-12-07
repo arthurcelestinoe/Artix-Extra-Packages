@@ -24,7 +24,7 @@
 
 pkgname=wordcraft
 _appid=ai.storyteller.wordcraft
-pkgver=0.20.1
+pkgver=0.20.2
 pkgrel=1
 _fonts=b076417b5880bd4154bd22f00695b1d28c6bea83
 _i18n=217f4130d7d3dbb21a160f23f6b0021918906cc0
@@ -56,7 +56,7 @@ source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
         "craft-fonts-$_fonts.tar.gz::https://github.com/storytold/craft-fonts/archive/$_fonts.tar.gz"
         "craft-i18n-$_i18n.tar.gz::https://github.com/storytold/craft-i18n/archive/$_i18n.tar.gz"
         "remove-artcraft-branding.patch")
-sha256sums=('591acb9da7bda62b7f1027d2489676c7244a677371da760581b861ecf57cc143'
+sha256sums=('c4fd52e7851ebf6f3bd892033ea7fcfda9a2d6b0b10f2061e33110eed93e423c'
             '35eadfeb7e4217a933f24b73a3d190b90fed81e6c933266f092c161746c0a9eb'
             '7c50d6e7b06ee526c3162b857d521df48cfa4cb5079bd5ca89771a6d70a659ca'
             '77219ca7b8e08900b1e563d77803a9a2108b212de1e7ce1c7fa4ddc6ec3f01af')
