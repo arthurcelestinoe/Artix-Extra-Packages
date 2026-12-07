@@ -1,0 +1,173 @@
+diff -ruN a/crates/engine/src/sample.rs b/crates/engine/src/sample.rs
+--- a/crates/engine/src/sample.rs
++++ b/crates/engine/src/sample.rs
+@@ -113,7 +113,7 @@
+     add(
+         &mut h,
+         "Visit the community board",
+-        CharProps { style: Some("Hyperlink".into()), link: Some("https://getartcraft.com/".into()), ..Default::default() },
++        CharProps { style: Some("Hyperlink".into()), link: Some("https://example.org/".into()), ..Default::default() },
+     );
+     add(&mut h, " for events.", CharProps::default());
+     b.push(Block::Para(h));
+diff -ruN a/crates/mcp/src/server.rs b/crates/mcp/src/server.rs
+--- a/crates/mcp/src/server.rs
++++ b/crates/mcp/src/server.rs
+@@ -80,7 +80,7 @@
+ impl Tools for WordcraftTools {
+     fn instructions(&self) -> String {
+         format!(
+-            "{INSTRUCTIONS} Backend: {}. Community: https://discord.gg/artcraft · https://getartcraft.com/apps/wordcraft · https://github.com/storytold/wordcraft",
++            "{INSTRUCTIONS} Backend: {}. Source: https://github.com/storytold/wordcraft",
+             self.backend.describe()
+         )
+     }
+@@ -126,7 +126,7 @@
+     pub fn new(backend: Box<dyn Backend>) -> Self {
+         let info = Info { name: "wordcraft", title: "WordCraft", version: env!("CARGO_PKG_VERSION"), max_line: MAX_REQUEST_LINE };
+         let options = Options {
+-            website_url: Some("https://getartcraft.com/apps/wordcraft".into()),
++            website_url: Some("https://github.com/storytold/wordcraft".into()),
+             // Clients read every tool failure from the result, as before the shared core.
+             tool_errors_as_results: true,
+             strict_request_ids: true,
+diff -ruN a/crates/ui-egui/src/app/commands.rs b/crates/ui-egui/src/app/commands.rs
+--- a/crates/ui-egui/src/app/commands.rs
++++ b/crates/ui-egui/src/app/commands.rs
+@@ -915,8 +915,7 @@
+                 ));
+             }
+             "ui.discord" => {
+-                self.canvas.open_url = Some("https://discord.gg/artcraft".into());
+-                json!({})
++                return Some(Err("this build has no community link".into()));
+             }
+             "ui.caretAnimation" => {
+                 // File › Options › Advanced › Animation: `value` true or false turns the caret's
+diff -ruN a/crates/ui-egui/src/backstage.rs b/crates/ui-egui/src/backstage.rs
+--- a/crates/ui-egui/src/backstage.rs
++++ b/crates/ui-egui/src/backstage.rs
+@@ -190,7 +190,8 @@
+     let page_band = (band - craft::ui::contract::pad_of(&craft::ui::runtime::env::Env::of(ui).tokens, Pad::Page)).max(0.0);
+     let choice = MenuChoice::default();
+     let current = app.ui.backstage_page.clone();
+-    let show_discord = app.ui.show_discord;
++    // Artix Extra Packages: no community link (ArtCraft brand terms for modified builds).
++    let show_discord = false;
+     // The row starts at the reading start, so the side menu is at the right in a mirrored interface.
+     let _ = Row::new().fill().show(ui, |ui, _| {
+         side_menu(ui, band, &current, has_document, show_discord, &choice);
+diff -ruN a/crates/ui-egui/src/chrome/title_bar.rs b/crates/ui-egui/src/chrome/title_bar.rs
+--- a/crates/ui-egui/src/chrome/title_bar.rs
++++ b/crates/ui-egui/src/chrome/title_bar.rs
+@@ -276,7 +276,8 @@
+ /// search shows its magnifier alone as well.
+ fn trailing(app: &mut WordApp, ui: &mut Ui, step: usize) -> Option<egui::Rect> {
+     let mut rects = vec![super::search::show(app, ui, step >= 2)];
+-    if app.ui.show_discord {
++    // Artix Extra Packages: no community button (ArtCraft brand terms for modified builds).
++    if false {
+         let tip = TooltipSpec::new(tl!("Join the ArtCraft community on Discord").to_string());
+         let clicked = if step >= 1 {
+             let out = IconButton::new(IconId::new("discordPill"))
+diff -ruN a/crates/ui-egui/src/credits.rs b/crates/ui-egui/src/credits.rs
+--- a/crates/ui-egui/src/credits.rs
++++ b/crates/ui-egui/src/credits.rs
+@@ -81,7 +81,7 @@
+             let commit = commit.filter(|value| !value.is_empty()).unwrap_or("unavailable");
+             (
+                 crate::os_window::name_for(identity).to_string(),
+-                "A free, open-source word processor written from scratch in Rust.\nPart of the Crafting Apps from the ArtCraft team.".to_string(),
++                "A free, open-source word processor written from scratch in Rust.\nBased on WordCraft by the ArtCraft team. Not an official release.".to_string(),
+                 format!("{version}\nCommit: {commit}"),
+             )
+         }
+@@ -91,7 +91,7 @@
+             let version = crate::i18n::fmt(tl!("{version} ({build})"), &[("version", env!("CARGO_PKG_VERSION")), ("build", build)]);
+             (
+                 tl!("WordCraft").to_string(),
+-                tl!("A free, open-source word processor written from scratch in Rust.\nPart of the Crafting Apps from the ArtCraft team.")
++                "A free, open-source word processor written from scratch in Rust.\nBased on WordCraft by the ArtCraft team. Not an official release."
+                     .to_string(),
+                 version.to_string(),
+             )
+@@ -104,8 +104,6 @@
+     if identity == crate::os_window::LaunchIdentity::NightlyV1 {
+         return AboutInfo::new(name, blurb, version)
+             .links([
+-                AboutLink::new("getartcraft.com/apps/wordcraft".to_string(), "https://getartcraft.com/apps/wordcraft"),
+-                AboutLink::new("Join us on Discord: discord.gg/artcraft".to_string(), "https://discord.gg/artcraft"),
+                 AboutLink::new("Source code: github.com/storytold/wordcraft".to_string(), "https://github.com/storytold/wordcraft"),
+                 // Opens only after a click; nothing is collected or sent automatically.
+                 AboutLink::new("Report a problem".to_string(), "https://github.com/storytold/wordcraft/issues"),
+@@ -114,8 +112,6 @@
+     }
+     AboutInfo::new(name, blurb, version)
+         .links([
+-            AboutLink::new(tl!("getartcraft.com/apps/wordcraft").to_string(), "https://getartcraft.com/apps/wordcraft"),
+-            AboutLink::new(tl!("Join us on Discord: discord.gg/artcraft").to_string(), "https://discord.gg/artcraft"),
+             AboutLink::new(tl!("Source code: github.com/storytold/wordcraft").to_string(), "https://github.com/storytold/wordcraft"),
+         ])
+         .built_with(tl!("MIT OR Apache-2.0. Copyright (c) 2026 ArtCraft Team and the WordCraft contributors.").to_string())
+diff -ruN a/crates/ui-egui/src/keytips.rs b/crates/ui-egui/src/keytips.rs
+--- a/crates/ui-egui/src/keytips.rs
++++ b/crates/ui-egui/src/keytips.rs
+@@ -425,7 +425,7 @@
+             c("Full Screen", "view.fullScreen"),
+             c("Macros", "tools.macros"),
+         ],
+-        "Help" => vec![d("Help", "about"), c("Community Discord", "ui.discord"), d("Commands", "commands")],
++        "Help" => vec![d("Help", "about"), d("Commands", "commands")],
+         "Table Design" => {
+             vec![m("Shading", "table.shading"), m("Borders", "table.borders"), c("Border Painter", "table.borderPainter")]
+         }
+diff -ruN a/crates/ui-egui/src/options.rs b/crates/ui-egui/src/options.rs
+--- a/crates/ui-egui/src/options.rs
++++ b/crates/ui-egui/src/options.rs
+@@ -340,7 +340,6 @@
+                         b("general.miniToolbar", tl!("Show the mini toolbar when text is selected"), app.ui.mini_toolbar),
+                         b("general.darkPage", tl!("Dark page (white text on black)"), app.session.view.dark_mode)
+                             .help(tl!("Show documents with their colours inverted, like View › Switch Modes. Saving, printing and PDFs are unchanged.")),
+-                        b("general.showCommunity", tl!("Show the community button in the title bar"), app.ui.show_discord),
+                         b(
+                             "general.fontDownloadNotice",
+                             tl!("Tell me when a document's missing fonts can be downloaded"),
+diff -ruN a/crates/ui-egui/src/ribbon/review.rs b/crates/ui-egui/src/ribbon/review.rs
+--- a/crates/ui-egui/src/ribbon/review.rs
++++ b/crates/ui-egui/src/ribbon/review.rs
+@@ -239,11 +239,6 @@
+             .icon(IconId::new("update"))
+             .arrangement(Arrangement::Stacked)
+             .show(ui);
+-        Button::command(CommandRef::new("ui.discord"))
+-            .label(tl!("Community\nDiscord").to_string())
+-            .icon(IconId::new("discord"))
+-            .arrangement(Arrangement::Stacked)
+-            .show(ui);
+     });
+     row.group(RibbonGroup::new("help.agents", tl!("Agents").to_string(), IconId::new("macros").into()), |ui| {
+         Button::command(CommandRef::with_params("ui.dialog", json!({"name": "commands"})))
+diff -ruN a/packaging/linux/ai.storyteller.wordcraft.metainfo.xml.in b/packaging/linux/ai.storyteller.wordcraft.metainfo.xml.in
+--- a/packaging/linux/ai.storyteller.wordcraft.metainfo.xml.in
++++ b/packaging/linux/ai.storyteller.wordcraft.metainfo.xml.in
+@@ -14,14 +14,17 @@
+     <p>
+       WordCraft is a fast, open-source word processor with a familiar ribbon: styles, tables, track changes, references, mail merge, and .docx, PDF, ODT, RTF, HTML and Markdown files. It can be driven by AI agents over MCP.
+     </p>
++    <p>
++      This build is based on WordCraft by the ArtCraft team. It is packaged by Artix Extra
++      Packages and is not an official release.
++    </p>
+   </description>
+   <launchable type="desktop-id">ai.storyteller.wordcraft.desktop</launchable>
+   <icon type="stock">ai.storyteller.wordcraft</icon>
+   <!-- Only url types known to appstream 0.15 (Ubuntu 22.04, where CI validates): no vcs-browser. -->
+-  <url type="homepage">https://getartcraft.com/apps/wordcraft</url>
+-  <url type="bugtracker">https://github.com/storytold/wordcraft/issues</url>
++  <url type="homepage">https://github.com/storytold/wordcraft</url>
++  <url type="bugtracker">https://github.com/arthurcelestinoe/Artix-Extra-Packages/issues</url>
+   <url type="help">https://github.com/storytold/wordcraft</url>
+-  <url type="contact">https://discord.gg/artcraft</url>
+   <categories>
+     <category>Office</category>
+     <category>WordProcessor</category>

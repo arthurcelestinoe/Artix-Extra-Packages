@@ -133,6 +133,17 @@ se ele se encaixa nas regras abaixo.
   versão compilada por outra pessoa, ou com patches, usando o nome e o logotipo
   oficiais, como o Firefox. O código é livre, mas o pacote acabaria exigindo
   rebranding ou autorização da dona da marca.
+
+  **Exceção para marcas separadas do programa:** quando a marca restrita não é
+  o nome nem o ícone do próprio programa, e sim uma marca guarda-chuva (da
+  empresa ou da suíte), e os termos dela permitem que versões modificadas
+  mantenham o nome do programa desde que essa marca seja removida, o pacote é
+  aceito com um patch que a remove. O patch retira os logotipos, links e
+  menções da marca, e mantém a atribuição que os termos permitem (por exemplo,
+  "Based on WordCraft by the ArtCraft team") e os avisos de copyright. O nome e
+  o ícone do programa precisam estar sob licença livre. Os pacotes WordCraft,
+  DeckCraft, PdfCraft e GridCraft seguem essa regra, com a marca ArtCraft
+  removida: veja o `remove-artcraft-branding.patch` de cada um.
 - Pacotes que dependem de systemd para funcionar.
 
 ### Pacotes de init

@@ -1,0 +1,127 @@
+diff -ruN a/apps/deckcraft-cli/src/main.rs b/apps/deckcraft-cli/src/main.rs
+--- a/apps/deckcraft-cli/src/main.rs
++++ b/apps/deckcraft-cli/src/main.rs
+@@ -98,8 +98,8 @@
+         Some("app") => report(app(rest)),
+         Some("mcp") => report(mcp(rest)),
+         Some("links") => {
+-            use deckcraft_engine::links::{APP_PAGE, DISCORD, GITHUB, WEBSITE};
+-            outln!("Discord   {DISCORD}\nWebsite   {WEBSITE}\nApp page  {APP_PAGE}\nGitHub    {GITHUB}");
++            use deckcraft_engine::links::GITHUB;
++            outln!("GitHub    {GITHUB}");
+             ExitCode::SUCCESS
+         }
+         Some(other) => unknown(other),
+@@ -123,7 +123,7 @@
+ 
+ fn usage() -> ExitCode {
+     eprintln!("{}", help::overview());
+-    eprintln!("\nCommunity: {}  ·  {}", deckcraft_engine::links::DISCORD, deckcraft_engine::links::APP_PAGE);
++    eprintln!("\nSource: {}", deckcraft_engine::links::GITHUB);
+     ExitCode::FAILURE
+ }
+ 
+diff -ruN a/crates/mcp/src/server.rs b/crates/mcp/src/server.rs
+--- a/crates/mcp/src/server.rs
++++ b/crates/mcp/src/server.rs
+@@ -161,12 +161,10 @@
+                 Ok(json!({
+                     "protocolVersion": version,
+                     "capabilities": {"tools": {}, "resources": {}},
+-                    "serverInfo": {"name": "deckcraft", "title": "DeckCraft", "version": env!("CARGO_PKG_VERSION"), "websiteUrl": deckcraft_engine::links::APP_PAGE},
++                    "serverInfo": {"name": "deckcraft", "title": "DeckCraft", "version": env!("CARGO_PKG_VERSION"), "websiteUrl": deckcraft_engine::links::GITHUB},
+                     "instructions": format!(
+-                        "{INSTRUCTIONS} Backend: {}. Community: {} (Discord), {} (app page), {} (source). The `app.links` command returns these links.",
++                        "{INSTRUCTIONS} Backend: {}. Source: {}. The `app.links` command returns this link.",
+                         self.backend.describe(),
+-                        deckcraft_engine::links::DISCORD,
+-                        deckcraft_engine::links::APP_PAGE,
+                         deckcraft_engine::links::GITHUB
+                     ),
+                 }))
+diff -ruN a/crates/ui-egui/src/app/commands.rs b/crates/ui-egui/src/app/commands.rs
+--- a/crates/ui-egui/src/app/commands.rs
++++ b/crates/ui-egui/src/app/commands.rs
+@@ -284,8 +284,7 @@
+                 self.dialog = Some(dialogs::Dialog::new(d));
+             }
+             "app.links" => {
+-                use deckcraft_engine::links::{APP_PAGE, APPS, DISCORD, GITHUB, WEBSITE};
+-                return Ok(json!({"discord": DISCORD, "website": WEBSITE, "apps": APPS, "appPage": APP_PAGE, "github": GITHUB}));
++                return Ok(json!({"github": deckcraft_engine::links::GITHUB}));
+             }
+             _ => return Err(format!("unknown UI command `{id}`")),
+         }
+diff -ruN a/crates/ui-egui/src/backstage/files.rs b/crates/ui-egui/src/backstage/files.rs
+--- a/crates/ui-egui/src/backstage/files.rs
++++ b/crates/ui-egui/src/backstage/files.rs
+@@ -251,8 +251,6 @@
+             }
+         });
+     }
+-    ui.add_space(30.0);
+-    ui.hyperlink_to("Join the ArtCraft community on Discord", deckcraft_engine::links::DISCORD);
+ }
+ 
+ /// New: a blank presentation, then every theme and starter template, with a search box.
+diff -ruN a/crates/ui-egui/src/backstage/info.rs b/crates/ui-egui/src/backstage/info.rs
+--- a/crates/ui-egui/src/backstage/info.rs
++++ b/crates/ui-egui/src/backstage/info.rs
+@@ -226,7 +226,6 @@
+             if task(ui, Icon::Help, "Credits", "Credits", "The people and models who built DeckCraft.", true) {
+                 let _ = app.run("app.about", json!({}));
+             }
+-            ui.hyperlink_to("Join our community on Discord", deckcraft_engine::links::DISCORD);
+             ui.hyperlink_to("Source on GitHub", deckcraft_engine::links::GITHUB);
+         });
+         ui.add_space(40.0);
+diff -ruN a/crates/ui-egui/src/dialogs/about.rs b/crates/ui-egui/src/dialogs/about.rs
+--- a/crates/ui-egui/src/dialogs/about.rs
++++ b/crates/ui-egui/src/dialogs/about.rs
+@@ -26,8 +26,7 @@
+         ui.label("Presentations and slide shows, rebuilt from scratch in pure Rust.");
+         ui.label("An open-source, clean-room project. Not affiliated with Microsoft.");
+         ui.add_space(6.0);
+-        ui.hyperlink_to("Join our community on Discord", deckcraft_engine::links::DISCORD);
+-        ui.hyperlink_to("getartcraft.com/apps/deckcraft", deckcraft_engine::links::APP_PAGE);
++        ui.label("Based on DeckCraft by the ArtCraft team. Not an official release.");
+         ui.hyperlink_to("Source on GitHub", deckcraft_engine::links::GITHUB);
+         ui.add_space(6.0);
+         ui.label(egui::RichText::new("MIT OR Apache-2.0 · © 2026 ArtCraft Team and the DeckCraft contributors").size(11.0).color(t.text_faint));
+diff -ruN a/crates/ui-egui/src/ribbon/slide_show.rs b/crates/ui-egui/src/ribbon/slide_show.rs
+--- a/crates/ui-egui/src/ribbon/slide_show.rs
++++ b/crates/ui-egui/src/ribbon/slide_show.rs
+@@ -70,9 +70,4 @@
+             }
+         }
+     });
+-    group(ui, |ui| {
+-        if big_button(ui, Icon::Help, "Learn\nMore", true).clicked() {
+-            app.open_url(deckcraft_engine::links::APP_PAGE);
+-        }
+-    });
+ }
+diff -ruN a/packaging/linux/ai.storyteller.deckcraft.metainfo.xml.in b/packaging/linux/ai.storyteller.deckcraft.metainfo.xml.in
+--- a/packaging/linux/ai.storyteller.deckcraft.metainfo.xml.in
++++ b/packaging/linux/ai.storyteller.deckcraft.metainfo.xml.in
+@@ -19,14 +19,17 @@
+     <p>
+       Every action is also a command that the command line and AI agents (through MCP) can drive.
+     </p>
++    <p>
++      This build is based on DeckCraft by the ArtCraft team. It is packaged by Artix Extra
++      Packages and is not an official release.
++    </p>
+   </description>
+   <launchable type="desktop-id">ai.storyteller.deckcraft.desktop</launchable>
+   <icon type="stock">ai.storyteller.deckcraft</icon>
+   <!-- Only url types known to appstream 0.15 (Ubuntu 22.04, where CI validates): no vcs-browser. -->
+-  <url type="homepage">https://getartcraft.com/apps/deckcraft</url>
+-  <url type="bugtracker">https://github.com/storytold/deckcraft/issues</url>
++  <url type="homepage">https://github.com/storytold/deckcraft</url>
++  <url type="bugtracker">https://github.com/arthurcelestinoe/Artix-Extra-Packages/issues</url>
+   <url type="help">https://github.com/storytold/deckcraft</url>
+-  <url type="contact">https://discord.gg/artcraft</url>
+   <categories>
+     <category>Office</category>
+     <category>Presentation</category>

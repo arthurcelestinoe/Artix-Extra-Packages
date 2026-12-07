@@ -133,6 +133,17 @@ check that it fits the rules below.
   by someone else, or with patches, under the official name and logo, such as
   Firefox. The code is free, but the package would end up requiring
   rebranding or permission from the trademark owner.
+
+  **Exception for brands separate from the program:** when the restricted
+  trademark is not the program's own name or icon, but an umbrella brand
+  (the vendor's or the suite's), and its terms let modified versions keep
+  the program's name as long as that brand is removed, the package is
+  accepted with a patch that removes it. The patch drops the brand's logos,
+  links and mentions, and keeps the attribution the terms allow (for example,
+  "Based on WordCraft by the ArtCraft team") and the copyright notices. The
+  program's name and icon must be under a free license. The WordCraft,
+  DeckCraft, PdfCraft and GridCraft packages follow this rule, with the
+  ArtCraft brand removed: see `remove-artcraft-branding.patch` in each one.
 - Packages that depend on systemd to work.
 
 ### Init packages

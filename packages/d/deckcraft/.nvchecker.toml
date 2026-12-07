@@ -1,0 +1,6 @@
+[deckcraft]
+source = "github"
+github = "storytold/deckcraft"
+# Stable releases only: the nightlies are published as pre-releases.
+use_latest_release = true
+prefix = "v"

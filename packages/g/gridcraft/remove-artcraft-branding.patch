@@ -1,0 +1,39 @@
+diff -ruN a/crates/ui-egui/src/dialogs/about.rs b/crates/ui-egui/src/dialogs/about.rs
+--- a/crates/ui-egui/src/dialogs/about.rs
++++ b/crates/ui-egui/src/dialogs/about.rs
+@@ -21,9 +21,8 @@
+                 ui.label(egui::RichText::new(format!("Built from {commit}")).small());
+             }
+             ui.add_space(4.0);
+-            ui.label("A clean-room, open-source, Rust-native spreadsheet. Part of ArtCraft.");
+-            ui.hyperlink_to("getartcraft.com/apps/gridcraft", "https://getartcraft.com/apps/gridcraft");
+-            ui.hyperlink_to("Join the ArtCraft Discord", "https://discord.gg/artcraft");
++            ui.label("A clean-room, open-source, Rust-native spreadsheet.");
++            ui.label("Based on GridCraft by the ArtCraft team. Not an official release.");
+         }
+     }
+ }
+diff -ruN a/packaging/linux/ai.storyteller.gridcraft.metainfo.xml.in b/packaging/linux/ai.storyteller.gridcraft.metainfo.xml.in
+--- a/packaging/linux/ai.storyteller.gridcraft.metainfo.xml.in
++++ b/packaging/linux/ai.storyteller.gridcraft.metainfo.xml.in
+@@ -20,14 +20,17 @@
+       Every action is a command that the included gridcraft-cli tool and AI agents (over MCP)
+       can run too, so workbooks can be built and checked without opening a window.
+     </p>
++    <p>
++      This build is based on GridCraft by the ArtCraft team. It is packaged by Artix Extra
++      Packages and is not an official release.
++    </p>
+   </description>
+   <launchable type="desktop-id">ai.storyteller.gridcraft.desktop</launchable>
+   <icon type="stock">ai.storyteller.gridcraft</icon>
+   <!-- Only url types known to appstream 0.15 (Ubuntu 22.04, where CI validates): no vcs-browser. -->
+-  <url type="homepage">https://getartcraft.com/apps/gridcraft</url>
+-  <url type="bugtracker">https://github.com/storytold/gridcraft/issues</url>
++  <url type="homepage">https://github.com/storytold/gridcraft</url>
++  <url type="bugtracker">https://github.com/arthurcelestinoe/Artix-Extra-Packages/issues</url>
+   <url type="help">https://github.com/storytold/gridcraft</url>
+-  <url type="contact">https://discord.gg/artcraft</url>
+   <categories>
+     <category>Office</category>
+     <category>Spreadsheet</category>

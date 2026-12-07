@@ -1,0 +1,147 @@
+# SPDX-FileCopyrightText: 2026 Arthur Celestino <138810414+arthurcelestinoe@users.noreply.github.com>
+# SPDX-License-Identifier: 0BSD
+# Maintainer: Arthur Celestino <138810414+arthurcelestinoe@users.noreply.github.com>
+#
+# PdfCraft, from the ArtCraft Crafting Apps, built the way the upstream stable
+# release is (packaging/linux/package.sh and the release workflow): the GUI and
+# pdfcraft-cli, with the craft-fonts and craft-i18n commits the release embeds
+# (craft-i18n carries the interface translations) and the OCR models in
+# /usr/share/pdfcraft/models.
+#
+# The ArtCraft brand terms (docs/brand/LICENSE-brand.txt) require modified
+# builds to drop the ArtCraft name, wordmark and mark, and allow a plain-text
+# credit. remove-artcraft-branding.patch does that: it drops the ArtCraft
+# logos, community and website links, credits the project in About as
+# "Based on PdfCraft by the ArtCraft team", and points the AppStream
+# metadata at the upstream repository and at this repository's issues.
+# The app keeps its own name and icon, which are MIT OR Apache-2.0.
+#
+# The app's own updater leaves a /usr/bin install made by a package named
+# "pdfcraft" to pacman, so it needs no patch to stop self-updating.
+#
+# When bumping pkgver, update _fonts to the craft-fonts-ref in
+# .github/workflows/release.yml and _i18n to craft-i18n.rev (prepare() fails
+# if they differ). The OCR models are listed in ATTRIBUTION.toml
+# (kind = "model"); their checksums there must match the ones below.
+
+pkgname=pdfcraft
+_appid=ai.storyteller.pdfcraft
+pkgver=0.23.2
+pkgrel=1
+_fonts=b076417b5880bd4154bd22f00695b1d28c6bea83
+_i18n=866aff71dd63d8369eb100b9c432b5af1400c22a
+pkgdesc="Native PDF reader and editor with built-in OCR"
+arch=(x86_64)
+url="https://github.com/storytold/pdfcraft"
+license=('MIT OR Apache-2.0' 'OFL-1.1' 'CC-BY-SA-4.0')
+# Fontconfig, windowing (Wayland/X11, xkbcommon) and the GPU (Vulkan, EGL/GL)
+# are loaded at run time, so they don't show up as ELF dependencies.
+depends=(fontconfig
+         gcc-libs
+         glibc
+         hicolor-icon-theme
+         libglvnd
+         libx11
+         libxcb
+         libxcursor
+         libxi
+         libxkbcommon
+         libxkbcommon-x11
+         libxrandr
+         vulkan-icd-loader
+         wayland)
+makedepends=(cargo
+             cmake)
+optdepends=('tesseract: second OCR engine'
+            'xdg-desktop-portal: native file dialogs')
+# Rust LTO comes from the release profile; makepkg's LTO flags only reach C code.
+options=(!lto)
+_models=https://ocrs-models.s3-accelerate.amazonaws.com
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+        "craft-fonts-$_fonts.tar.gz::https://github.com/storytold/craft-fonts/archive/$_fonts.tar.gz"
+        "craft-i18n-$_i18n.tar.gz::https://github.com/storytold/craft-i18n/archive/$_i18n.tar.gz"
+        "$_models/text-detection.onnx"
+        "$_models/text-recognition.onnx"
+        "cc-by-sa-4.0.txt::https://creativecommons.org/licenses/by-sa/4.0/legalcode.txt"
+        "remove-artcraft-branding.patch")
+sha256sums=('d2ddfe2f5329de2fe09cb729a03de80aa3765b89b81c132903b9851c72407541'
+            '35eadfeb7e4217a933f24b73a3d190b90fed81e6c933266f092c161746c0a9eb'
+            'a3b6455fcf158af6eaf8b78ff98ef4b5285ba4b9857d35daa05a1fdc65002ef0'
+            'a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe'
+            '86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5'
+            '28a9529c7d0bb4dc51f4bf5c116a3d16ef247a052f7591466768ddf563fd1cf5'
+            'f88cc6a2ff9b53005c4de9f8f52d28514d5a0ce7eb8401f405e906dd5b1bf56f')
+
+prepare() {
+	cd "$pkgname-$pkgver"
+
+	local ref
+	ref=$(sed -n 's/^ *craft-fonts-ref: *\([0-9a-f]\{40\}\).*/\1/p' .github/workflows/release.yml)
+	if [[ $ref != "$_fonts" ]]; then
+		echo "release.yml embeds craft-fonts $ref, but _fonts is $_fonts" >&2
+		return 1
+	fi
+	ref=$(tr -d '[:space:]' <craft-i18n.rev)
+	if [[ $ref != "$_i18n" ]]; then
+		echo "craft-i18n.rev is $ref, but _i18n is $_i18n" >&2
+		return 1
+	fi
+
+	# The models directory as `cargo xtask models` lays it out: each model
+	# beside its licence. xtask checks them against ATTRIBUTION.toml and only
+	# downloads files whose checksum doesn't match, so a model that changed
+	# upstream fails the build instead of being fetched here.
+	rm -rf "$srcdir/models"
+	mkdir "$srcdir/models"
+	local model
+	for model in text-detection.onnx text-recognition.onnx; do
+		cp "$srcdir/$model" "$srcdir/models/$model"
+		cp "$srcdir/cc-by-sa-4.0.txt" "$srcdir/models/$model.LICENCE.txt"
+	done
+
+	patch -Np1 -i "$srcdir/remove-artcraft-branding.patch"
+
+	export RUSTUP_TOOLCHAIN=stable
+	cargo fetch --locked --target "$(rustc --print host-tuple)"
+}
+
+build() {
+	cd "$pkgname-$pkgver"
+	export RUSTUP_TOOLCHAIN=stable
+	export CARGO_TARGET_DIR=target
+	export CRAFT_FONTS_DIR="$srcdir/craft-fonts-$_fonts"
+	export CRAFT_FONTS_REQUIRED=1
+	export CRAFT_I18N_DIR="$srcdir/craft-i18n-$_i18n"
+	export CRAFT_I18N_REQUIRED=1
+	export PDFCRAFT_BUILD_DATE=$(date -u -d "@$SOURCE_DATE_EPOCH" +%F)
+	cargo build --frozen --release -p pdfcraft -p pdfcraft-cli
+
+	# Writes the models' ATTRIBUTION.txt (their licence requires the credit).
+	# No network: every file is already there with the expected checksum.
+	cargo run --frozen --release -p xtask -- models "$srcdir/models"
+}
+
+package() {
+	cd "$pkgname-$pkgver"
+	install -Dm755 target/release/pdfcraft target/release/pdfcraft-cli -t "$pkgdir/usr/bin/"
+
+	local linux=packaging/linux
+	install -Dm644 "$linux/$_appid.desktop" -t "$pkgdir/usr/share/applications/"
+	install -Dm644 "$linux/$_appid.mime.xml" "$pkgdir/usr/share/mime/packages/$_appid.xml"
+	install -d "$pkgdir/usr/share/metainfo"
+	sed -e "s/@VERSION@/$pkgver/g" -e "s/@DATE@/$(date -u -d "@$SOURCE_DATE_EPOCH" +%F)/g" \
+		"$linux/$_appid.metainfo.xml.in" >"$pkgdir/usr/share/metainfo/$_appid.metainfo.xml"
+	install -d "$pkgdir/usr/share/icons"
+	cp -r --no-preserve=ownership assets/app-icon/hicolor "$pkgdir/usr/share/icons/"
+
+	# The app looks for the models in <bin>/../share/pdfcraft/models.
+	install -Dm644 "$srcdir"/models/* -t "$pkgdir/usr/share/pdfcraft/models/"
+
+	install -Dm644 NOTICE ATTRIBUTION.md -t "$pkgdir/usr/share/doc/$pkgname/"
+	install -Dm644 LICENSE-MIT LICENSE-APACHE -t "$pkgdir/usr/share/licenses/$pkgname/"
+	# Licences of the embedded craft-fonts, named as the upstream packages do.
+	local ofl
+	for ofl in "$srcdir/craft-fonts-$_fonts"/fonts/*/OFL.txt; do
+		install -Dm644 "$ofl" "$pkgdir/usr/share/licenses/$pkgname/OFL-$(basename "$(dirname "$ofl")").txt"
+	done
+}
