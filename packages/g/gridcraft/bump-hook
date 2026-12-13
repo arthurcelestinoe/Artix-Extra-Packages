@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Updates _fonts/_i18n after a version bump (see scripts/bump.sh).
+exec "$(dirname "$0")/../../../scripts/hooks/craft-pins.sh" "$@"
