@@ -18,16 +18,16 @@
 # The app's own updater leaves a /usr/bin install made by a package named
 # "wordcraft" to pacman, so it needs no patch to stop self-updating.
 #
-# When bumping pkgver, update _fonts to the craft-fonts-ref in
-# .github/workflows/release.yml and _i18n to craft-i18n.rev (prepare() fails
-# if they differ).
+# _fonts is the craft-fonts-ref in .github/workflows/release.yml and _i18n is
+# craft-i18n.rev. bump-hook updates both when scripts/bump.sh bumps pkgver;
+# prepare() fails if they differ.
 
 pkgname=wordcraft
 _appid=ai.storyteller.wordcraft
-pkgver=0.20.2
+pkgver=0.21.0
 pkgrel=1
 _fonts=b076417b5880bd4154bd22f00695b1d28c6bea83
-_i18n=217f4130d7d3dbb21a160f23f6b0021918906cc0
+_i18n=02f5956811881daad9ea25c87501671b1e140a97
 pkgdesc="Native word processor that opens and saves Word documents"
 arch=(x86_64)
 url="https://github.com/storytold/wordcraft"
@@ -56,9 +56,9 @@ source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
         "craft-fonts-$_fonts.tar.gz::https://github.com/storytold/craft-fonts/archive/$_fonts.tar.gz"
         "craft-i18n-$_i18n.tar.gz::https://github.com/storytold/craft-i18n/archive/$_i18n.tar.gz"
         "remove-artcraft-branding.patch")
-sha256sums=('c4fd52e7851ebf6f3bd892033ea7fcfda9a2d6b0b10f2061e33110eed93e423c'
+sha256sums=('6d7a035b9cee94366cb95ff28b22de73c1cd53304bbfa6a3d65da93f8d378ec8'
             '35eadfeb7e4217a933f24b73a3d190b90fed81e6c933266f092c161746c0a9eb'
-            '7c50d6e7b06ee526c3162b857d521df48cfa4cb5079bd5ca89771a6d70a659ca'
+            '5af421ef9e710711cbc82fd835d98943ece08ceb9b486a9d67068fd5e971c090'
             '77219ca7b8e08900b1e563d77803a9a2108b212de1e7ce1c7fa4ddc6ec3f01af')
 
 prepare() {

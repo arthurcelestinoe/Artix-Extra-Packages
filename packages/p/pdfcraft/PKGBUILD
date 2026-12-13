@@ -19,9 +19,9 @@
 # The app's own updater leaves a /usr/bin install made by a package named
 # "pdfcraft" to pacman, so it needs no patch to stop self-updating.
 #
-# When bumping pkgver, update _fonts to the craft-fonts-ref in
-# .github/workflows/release.yml and _i18n to craft-i18n.rev (prepare() fails
-# if they differ). The OCR models are listed in ATTRIBUTION.toml
+# _fonts is the craft-fonts-ref in .github/workflows/release.yml and _i18n is
+# craft-i18n.rev. bump-hook updates both when scripts/bump.sh bumps pkgver;
+# prepare() fails if they differ. The OCR models are listed in ATTRIBUTION.toml
 # (kind = "model"); their checksums there must match the ones below.
 
 pkgname=pdfcraft

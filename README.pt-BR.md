@@ -73,7 +73,10 @@ CI falhar.
   [nvchecker](https://github.com/lilydjwg/nvchecker), que entende tags de
   qualquer repositório git, Releases do GitHub, GitLab, Gitea/Codeberg, PyPI,
   crates.io e outros. Para cada versão nova, ele atualiza `pkgver` e os
-  checksums, testa a compilação e abre um PR.
+  checksums, testa a compilação e abre um PR. Um pacote que fixa mais do que o
+  `pkgver` (por exemplo, commits de outros repositórios que a release embute)
+  pode incluir um `bump-hook` executável que atualiza esses valores; veja
+  `scripts/bump.sh`.
 - **`build.yml`** roda quando algo em `packages/` muda na `master`. Ele compila
   os pacotes alterados no container `artixlinux/artixlinux:base-devel`, assina
   com GPG e publica no Release `repo`, que é o repositório pacman. Versões

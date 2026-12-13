@@ -72,7 +72,10 @@ makes CI fail.
   [nvchecker](https://github.com/lilydjwg/nvchecker), which understands tags
   from any git repository, GitHub Releases, GitLab, Gitea/Codeberg, PyPI,
   crates.io and more. For each new version, it updates `pkgver` and the
-  checksums, test-builds the package and opens a PR.
+  checksums, test-builds the package and opens a PR. A package that pins more
+  than `pkgver` (for example, commits of other repositories that the release
+  embeds) can ship an executable `bump-hook` that updates those pins; see
+  `scripts/bump.sh`.
 - **`build.yml`** runs when something under `packages/` changes on `master`.
   It builds the changed packages in the `artixlinux/artixlinux:base-devel`
   container, signs them with GPG and publishes them to the `repo` Release,

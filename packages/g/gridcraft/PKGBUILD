@@ -17,8 +17,8 @@
 # The app's own updater leaves a /usr/bin install made by a package named
 # "gridcraft" to pacman, so it needs no patch to stop self-updating.
 #
-# When bumping pkgver, update _fonts to the craft-fonts-ref in
-# .github/workflows/release.yml (prepare() fails if they differ).
+# _fonts is the craft-fonts-ref in .github/workflows/release.yml. bump-hook
+# updates it when scripts/bump.sh bumps pkgver; prepare() fails if they differ.
 
 pkgname=gridcraft
 _appid=ai.storyteller.gridcraft
