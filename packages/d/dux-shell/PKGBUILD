@@ -7,19 +7,22 @@
 # Adapted from Arch Linux packaging (see .arch-commit):
 # - no systemd user unit: start the shell from the compositor with "dms run"
 #   (see dux-shell.install);
+# - depends on dux-qt-runtime instead of quickshell: since 2.2 dms loads
+#   libdux-qt-runtime.so.0 and fails with exit 127 without it (upstream's
+#   Fedora spec already requires it; Arch's PKGBUILD still lists quickshell);
 # - dropped the systemd (systemd-networkd) optional dependency;
 # - added dux-gop as an optional dependency (used by the monitoring widgets).
 
 pkgname=dux-shell
 _qml_common=dux-qml-common
 pkgver=2.2.1
-pkgrel=1
+pkgrel=2
 pkgdesc='A Quickshell-based desktop shell with Material 3 design principles'
 arch=(x86_64 aarch64)
 url="https://github.com/duxlabs-dev/$pkgname"
 license=(MIT)
 depends=(accountsservice
-         quickshell)
+         dux-qt-runtime)
 optdepends=('cava: Audio visualizer'
             'cups-pk-helper: Printer Management'
             'dux-gop: System monitoring widgets'
