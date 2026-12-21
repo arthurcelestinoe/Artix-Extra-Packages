@@ -3,7 +3,7 @@
 # Maintainer: Arthur Celestino <138810414+arthurcelestinoe@users.noreply.github.com>
 
 pkgname=yay
-pkgver=13.1.0
+pkgver=13.1.1
 pkgrel=1
 pkgdesc="Pacman wrapper and AUR helper written in Go"
 arch=(x86_64)
@@ -16,7 +16,7 @@ optdepends=('sudo: privilege elevation'
 # LTO does not mix with cgo's external linker.
 options=(!lto)
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('acd3c97fac52449ba3589fefc076b90f42fa5072ef274f5bcbcd381f50b2701a')
+sha256sums=('5a237620eba62a57f262b4d77b37850cea4fa0beda474c9d3673956a5314a093')
 
 prepare() {
   cd "$pkgname-$pkgver"
