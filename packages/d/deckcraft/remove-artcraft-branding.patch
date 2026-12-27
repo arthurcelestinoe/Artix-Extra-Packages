@@ -1,7 +1,7 @@
 diff -ruN a/apps/deckcraft-cli/src/main.rs b/apps/deckcraft-cli/src/main.rs
 --- a/apps/deckcraft-cli/src/main.rs
 +++ b/apps/deckcraft-cli/src/main.rs
-@@ -98,8 +98,8 @@
+@@ -113,8 +113,8 @@
          Some("app") => report(app(rest)),
          Some("mcp") => report(mcp(rest)),
          Some("links") => {
@@ -12,7 +12,7 @@ diff -ruN a/apps/deckcraft-cli/src/main.rs b/apps/deckcraft-cli/src/main.rs
              ExitCode::SUCCESS
          }
          Some(other) => unknown(other),
-@@ -123,7 +123,7 @@
+@@ -138,7 +138,7 @@
  
  fn usage() -> ExitCode {
      eprintln!("{}", help::overview());
@@ -42,8 +42,8 @@ diff -ruN a/crates/mcp/src/server.rs b/crates/mcp/src/server.rs
 diff -ruN a/crates/ui-egui/src/app/commands.rs b/crates/ui-egui/src/app/commands.rs
 --- a/crates/ui-egui/src/app/commands.rs
 +++ b/crates/ui-egui/src/app/commands.rs
-@@ -284,8 +284,7 @@
-                 self.dialog = Some(dialogs::Dialog::new(d));
+@@ -374,8 +374,7 @@
+                 self.open_dialog(d, p.clone());
              }
              "app.links" => {
 -                use deckcraft_engine::links::{APP_PAGE, APPS, DISCORD, GITHUB, WEBSITE};
@@ -55,48 +55,65 @@ diff -ruN a/crates/ui-egui/src/app/commands.rs b/crates/ui-egui/src/app/commands
 diff -ruN a/crates/ui-egui/src/backstage/files.rs b/crates/ui-egui/src/backstage/files.rs
 --- a/crates/ui-egui/src/backstage/files.rs
 +++ b/crates/ui-egui/src/backstage/files.rs
-@@ -251,8 +251,6 @@
-             }
-         });
+@@ -231,7 +231,6 @@
+     if app.ui.recent.len() > 8 && clicked(&Link::new(tl!("More presentations")).show(ui)) {
+         out.page = Some(Page::Open);
      }
--    ui.add_space(30.0);
--    ui.hyperlink_to("Join the ArtCraft community on Discord", deckcraft_engine::links::DISCORD);
+-    let _ = Link::new(tl!("Join the ArtCraft community on Discord")).url(deckcraft_engine::links::DISCORD).show(ui);
  }
  
- /// New: a blank presentation, then every theme and starter template, with a search box.
+ /// A blank presentation, every matching theme and the starter templates.
 diff -ruN a/crates/ui-egui/src/backstage/info.rs b/crates/ui-egui/src/backstage/info.rs
 --- a/crates/ui-egui/src/backstage/info.rs
 +++ b/crates/ui-egui/src/backstage/info.rs
-@@ -226,7 +226,6 @@
-             if task(ui, Icon::Help, "Credits", "Credits", "The people and models who built DeckCraft.", true) {
+@@ -237,9 +237,6 @@
+             if task_row(ui, Icon::Help, "Credits", "Credits", "The people and models who built DeckCraft.", true) {
                  let _ = app.run("app.about", json!({}));
              }
--            ui.hyperlink_to("Join our community on Discord", deckcraft_engine::links::DISCORD);
-             ui.hyperlink_to("Source on GitHub", deckcraft_engine::links::GITHUB);
+-            if !app.hide_about_community_link {
+-                Link::new(tl!("Join our community on Discord")).url(deckcraft_engine::links::DISCORD).show(ui);
+-            }
+             Link::new(tl!("Source on GitHub")).url(deckcraft_engine::links::GITHUB).show(ui);
          });
-         ui.add_space(40.0);
+         Stack::new().sizing(Sizing::Content).show(ui, |ui, _| {
 diff -ruN a/crates/ui-egui/src/dialogs/about.rs b/crates/ui-egui/src/dialogs/about.rs
 --- a/crates/ui-egui/src/dialogs/about.rs
 +++ b/crates/ui-egui/src/dialogs/about.rs
-@@ -26,8 +26,7 @@
-         ui.label("Presentations and slide shows, rebuilt from scratch in pure Rust.");
-         ui.label("An open-source, clean-room project. Not affiliated with Microsoft.");
-         ui.add_space(6.0);
--        ui.hyperlink_to("Join our community on Discord", deckcraft_engine::links::DISCORD);
--        ui.hyperlink_to("getartcraft.com/apps/deckcraft", deckcraft_engine::links::APP_PAGE);
-+        ui.label("Based on DeckCraft by the ArtCraft team. Not an official release.");
-         ui.hyperlink_to("Source on GitHub", deckcraft_engine::links::GITHUB);
-         ui.add_space(6.0);
-         ui.label(egui::RichText::new("MIT OR Apache-2.0 · © 2026 ArtCraft Team and the DeckCraft contributors").size(11.0).color(t.text_faint));
+@@ -6,19 +6,20 @@
+ use crate::SlideApp;
+ 
+ /// Product information shared by every opening of About.
+-fn about_info(show_community: bool) -> AboutInfo {
++fn about_info(_show_community: bool) -> AboutInfo {
+     let info = AboutInfo::new(
+         crate::flavor::app_name(),
+         format!(
+-            "{}\n{}",
++            "{}\n{}\n{}",
+             tl!("Presentations and slide shows, rebuilt from scratch in pure Rust."),
+-            tl!("An open-source, clean-room project. Not affiliated with Microsoft.")
++            tl!("An open-source, clean-room project. Not affiliated with Microsoft."),
++            "Based on DeckCraft by the ArtCraft team. Not an official release."
+         ),
+         build_version(),
+     )
+     .mark(AboutImage::svg(crate::flavor::app_name(), include_bytes!("../../../../assets/app-icon/deckcraft-mark.svg")));
+-    let info = if show_community { info.community(AboutLink::new(tl!("Join our community on Discord"), links::DISCORD)) } else { info };
+-    info.links([AboutLink::new("getartcraft.com/apps/deckcraft", links::APP_PAGE), AboutLink::new(tl!("Source on GitHub"), links::GITHUB)])
++    // Artix Extra Packages: no community or website link (ArtCraft brand terms for modified builds).
++    info.links([AboutLink::new(tl!("Source on GitHub"), links::GITHUB)])
+         .built_with(tl!("MIT OR Apache-2.0 · © 2026 ArtCraft Team and the DeckCraft contributors"))
+ }
+ 
 diff -ruN a/crates/ui-egui/src/ribbon/slide_show.rs b/crates/ui-egui/src/ribbon/slide_show.rs
 --- a/crates/ui-egui/src/ribbon/slide_show.rs
 +++ b/crates/ui-egui/src/ribbon/slide_show.rs
-@@ -70,9 +70,4 @@
-             }
-         }
+@@ -95,9 +95,4 @@
+             .arrangement(Arrangement::Stacked)
+             .show(ui);
      });
--    group(ui, |ui| {
--        if big_button(ui, Icon::Help, "Learn\nMore", true).clicked() {
+-    row.group(RibbonGroup::new("record.help", "Learn More", Icon::Help.id().into()), |ui| {
+-        if Button::new(crate::i18n::t_flat("Learn More")).icon(Icon::Help.id()).arrangement(Arrangement::Stacked).show(ui).clicked() {
 -            app.open_url(deckcraft_engine::links::APP_PAGE);
 -        }
 -    });
