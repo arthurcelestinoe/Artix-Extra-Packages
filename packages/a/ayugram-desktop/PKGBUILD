@@ -6,34 +6,48 @@
 # Contributor: Sven-Hendrik Haase <svenstaro@archlinux.org>
 # Contributor: hexchain <i@hexchain.org>
 #
-# Structure based on Arch Linux's telegram-desktop packaging (0BSD).
-# AyuGram-specific build details (dependencies, tde2e commit, CMake options)
-# follow the AUR ayugram-desktop package by ZhangHua.
+# Structure based on Arch Linux's telegram-desktop packaging (0BSD), including
+# the in-package builds of tg_owt and of the tdesktop_rust archive.
+# AyuGram-specific build details (tde2e commit, CMake options) follow the AUR
+# ayugram-desktop package by ZhangHua.
 #
 # Built against the Artix system libraries, instead of the CentOS container
 # upstream recommends for its official Linux builds.
 
 pkgname=ayugram-desktop
-pkgver=7.2.9
+pkgver=7.6.0
 pkgrel=1
 # tdlib commit for the tde2e library. Upstream's prepare.py pins 51743df
 # (May 2025); the AUR package moved to this newer commit, which builds against
-# current libraries such as OpenSSL 4. Recheck on every version bump.
+# current libraries such as OpenSSL 4.
 _td_commit=bc9c263e2bfee06aaab41e82db51a103376030bc
+# The rest are the commits Telegram/build/prepare/prepare.py pins: tg_owt in
+# its tg_owt stage, the Rust crates as tlottieRevision, walletEngineRevision,
+# tinyasrRevision, tinylidRevision, tmathRevision and tmarkdownRevision.
+# Recheck all of them on every version bump.
+_tg_owt_commit=6ead2b16525ec47a88c5fabce5169c5267577df7
+_tlottie_commit=92df98dc209bc39b1e567ec74a8c86a0af5239de
+_wallet_engine_commit=e59e0d89d7ee90c388bf36e3334c5b276f396697
+_tinyasr_commit=bd8e59900de75a18ce1dc0041d6afb703a53c117
+_tinylid_commit=dc720ee2289ff0cbf5959a888294be1b928ac072
+_tmath_commit=07d318749f99f6fb876d94191fb816595eb32eb3
+_tmarkdown_commit=dd7cf4866be733acc1e22becc257143f4720c198
 pkgdesc="Desktop Telegram client with good customization and Ghost mode"
 arch=(x86_64)
 url="https://github.com/AyuGram/AyuGramDesktop"
 license=('GPL-3.0-or-later WITH OpenSSL-exception')
 depends=(abseil-cpp
-         ada
-         cmark-gfm
+         cairo
          ffmpeg
+         fontconfig
          glib2
          glibc
          hicolor-icon-theme
          hunspell
          kcoreaddons
          libavif
+         libdispatch
+         libdrm # loaded with dlopen by tg_owt
          libfido2
          libgcc
          libheif
@@ -43,6 +57,7 @@ depends=(abseil-cpp
          libsrtp
          libstdc++
          libvpx
+         libx11
          libxcb
          libxcomposite
          libxdamage
@@ -57,30 +72,35 @@ depends=(abseil-cpp
          openh264
          openssl
          opus
+         pango
          pipewire
+         qrcodegencpp-cmake
          qt6-base
          qt6-declarative
          qt6-imageformats
          qt6-svg
          qt6-wayland
          rnnoise
-         tlottie
          xxhash
          zlib)
 makedepends=(boost
-             boost-libs
+             cargo
              cmake
+             git
              glib2-devel
              gobject-introspection
              gperf
-             libtg_owt
+             libepoxy
+             libva
              microsoft-gsl
              ninja
+             protobuf
              python
              qt6-shadertools
              range-v3
              tl-expected
-             vulkan-headers)
+             vulkan-headers
+             yasm)
 optdepends=('crow-translate: translation provider'
             'geoclue: geoinformation support'
             'webkit2gtk-4.1: embedded browser features provided by webkit2gtk-4.1 (gtk3)'
@@ -89,33 +109,125 @@ optdepends=('crow-translate: translation provider'
 # The LTO link of the whole client runs out of memory on GitHub's runners
 # (16 GB) and gets killed in lto1.
 options=(!lto)
+# The git sources are pinned by commit (libyuv and sframe are tg_owt
+# submodules, pinned by tg_owt itself), so they have no checksum.
 source=("$pkgname-$pkgver-full.tar.gz::$url/releases/download/v$pkgver/AyuGramDesktop-$pkgver-full.tar.gz"
-        "td-$_td_commit.tar.gz::https://github.com/tdlib/td/archive/$_td_commit.tar.gz")
-sha256sums=('ead2665a32f38277e76d3041a5b780100afa0d87b7b1440c1278c5229936a842'
-            'b4eb7ed255cbdce826211c9b8f84b05982dce0f02879b833e50020c3bff49576')
+        "td-$_td_commit.tar.gz::https://github.com/tdlib/td/archive/$_td_commit.tar.gz"
+        "git+https://github.com/desktop-app/tg_owt.git#commit=$_tg_owt_commit"
+        "git+https://gitlab.com/chromiumsrc/libyuv.git"
+        "git+https://github.com/cisco/sframe.git"
+        "git+https://github.com/dkaraush/tlottie.git#commit=$_tlottie_commit"
+        "git+https://github.com/i582/wallet-engine.git#commit=$_wallet_engine_commit"
+        "git+https://github.com/dkaraush/tinyasr.git#commit=$_tinyasr_commit"
+        "git+https://github.com/dkaraush/tinylid.git#commit=$_tinylid_commit"
+        "git+https://github.com/desktop-app/tmath.git#commit=$_tmath_commit"
+        "git+https://github.com/desktop-app/tmarkdown.git#commit=$_tmarkdown_commit"
+        "tdesktop-rust.lib.rs")
+sha256sums=('245fb6f75a2051984cbe08466522c98a91c37dceaba608b45c2ad0600421d764'
+            'b4eb7ed255cbdce826211c9b8f84b05982dce0f02879b833e50020c3bff49576'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            'SKIP'
+            '9c4e9d9a3eea9e0032a4126f289076f8bd3b6b7b350132061c8becbc21a5b228')
 
-build() {
+prepare() {
+	local _patches="$srcdir/AyuGramDesktop-$pkgver-full/Telegram/ThirdParty/patches"
+
+	# tg_owt uses the system abseil-cpp and libsrtp.
+	cd "$srcdir/tg_owt"
+	git rm -q src/third_party/{abseil-cpp,libsrtp}
+	git submodule init
+	git submodule set-url src/third_party/libyuv "$srcdir/libyuv"
+	git submodule set-url src/third_party/sframe/src "$srcdir/sframe"
+	git -c protocol.file.allow=always submodule update
+
+	# Every Rust dependency goes into one static archive, as upstream's
+	# tdesktop_rust stage does. The wallet bindings need upstream's patch to
+	# wallet-engine.
+	patch -d "$srcdir/wallet-engine" -Np1 -i "$_patches/wallet-engine.patch"
+	cargo fetch --locked --target host-tuple \
+		--manifest-path "$srcdir/wallet-engine/bindgen/cpp/bindgen/Cargo.toml"
+
+	install -Dm644 "$_patches"/tdesktop_rust/Cargo.{toml,lock} -t "$srcdir/tdesktop_rust/"
+	install -Dm644 "$srcdir/tdesktop-rust.lib.rs" "$srcdir/tdesktop_rust/src/lib.rs"
+	cd "$srcdir/tdesktop_rust"
+	cargo fetch --locked --target host-tuple
+	cargo fetch --locked --target host-tuple \
+		--manifest-path "$srcdir/AyuGramDesktop-$pkgver-full/Telegram/ThirdParty/twidget/rust/Cargo.toml"
+}
+
+_build_tdesktop_rust() {
+	cd "$srcdir/tdesktop_rust"
+	export CARGO_PROFILE_RELEASE_LTO=true
+	export CARGO_PROFILE_RELEASE_CODEGEN_UNITS=1
+	# rustc has no stable DWARF64 flag, but its LLVM backend accepts llvm-args.
+	RUSTFLAGS="$RUSTFLAGS -C llvm-args=-dwarf64" \
+		cargo rustc --frozen --lib --release --crate-type staticlib,cdylib
+	install -Dm644 target/release/libtdesktop_rust.a -t install/lib/
+	install -Dm644 ../tlottie/include/tlottie.h -t install/include/tlottie/
+	install -Dm644 ../tinyasr/include/tinyasr.h -t install/include/tinyasr/
+	install -Dm644 ../tinylid/include/tinylid.h -t install/include/tinylid/
+	install -Dm644 ../tmath/include/tmath.h -t install/include/tmath/
+	cp -r ../tmath/replay/. install/include/tmath/
+	install -Dm644 ../tmarkdown/include/tmarkdown.h -t install/include/tmarkdown/
+	install -d install/include/wallet_engine
+	cargo run --frozen --manifest-path ../wallet-engine/bindgen/cpp/bindgen/Cargo.toml -- \
+		--library --out-dir install/include/wallet_engine \
+		target/release/libtdesktop_rust.so
+}
+
+_build_td() {
 	# tde2e (end-to-end encryption for calls), installed into $srcdir only.
-	cmake -S "td-$_td_commit" -B td-build \
+	cmake -S "$srcdir/td-$_td_commit" -B "$srcdir/td-build" -G Ninja \
 		-DCMAKE_BUILD_TYPE=None \
 		-DCMAKE_INSTALL_PREFIX="$srcdir/td-install" \
+		-DCMAKE_INSTALL_LIBDIR=lib \
 		-DTD_E2E_ONLY=ON \
 		-Wno-dev
-	cmake --build td-build
-	cmake --install td-build
+	cmake --build "$srcdir/td-build"
+	cmake --install "$srcdir/td-build"
+}
+
+_build_tg_owt() {
+	# Upstream only really supports static builds of tg_owt.
+	# https://github.com/desktop-app/tg_owt/issues/75#issuecomment-992061171
+	cmake -S "$srcdir/tg_owt" -B "$srcdir/tg_owt/build" -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX="$srcdir/tg_owt/install" \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DBUILD_SHARED_LIBS=OFF
+	cmake --build "$srcdir/tg_owt/build"
+	cmake --install "$srcdir/tg_owt/build"
+}
+
+build() {
+	# The final link's debug info overflows R_X86_64_32; use 64-bit DWARF.
+	CFLAGS+=' -gdwarf64'
+	CXXFLAGS+=' -gdwarf64'
+	_build_tdesktop_rust
+	_build_td
+	_build_tg_owt
 
 	# API credentials from upstream's own build instructions
 	# (docs/building-linux.md).
-	cmake -S "AyuGramDesktop-$pkgver-full" -B build -G Ninja \
+	cmake -S "$srcdir/AyuGramDesktop-$pkgver-full" -B "$srcdir/build" -G Ninja \
 		-DCMAKE_BUILD_TYPE=None \
 		-DCMAKE_INSTALL_PREFIX=/usr \
 		-Dtde2e_DIR="$srcdir/td-install/lib/cmake/tde2e" \
+		-Dtg_owt_DIR="$srcdir/tg_owt/install/lib/cmake/tg_owt" \
+		-DCMAKE_PREFIX_PATH="$srcdir/tdesktop_rust/install" \
 		-DTDESKTOP_API_ID=2040 \
 		-DTDESKTOP_API_HASH=b18441a1ff607e10a989891a5462e627 \
 		-DDESKTOP_APP_DISABLE_AUTOUPDATE=ON
-	cmake --build build
+	cmake --build "$srcdir/build"
 }
 
 package() {
-	DESTDIR="$pkgdir" cmake --install build
+	DESTDIR="$pkgdir" cmake --install "$srcdir/build"
 }
