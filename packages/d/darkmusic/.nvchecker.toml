@@ -1,0 +1,6 @@
+[darkmusic]
+source = "github"
+github = "arthurcelestinoe/DarkMusic"
+# Stable releases only (pre-releases are skipped).
+use_latest_release = true
+prefix = "v"
