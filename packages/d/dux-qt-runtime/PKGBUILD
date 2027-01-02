@@ -9,7 +9,7 @@
 # Artix, or the shell crashes from the ABI mismatch.
 
 pkgname=dux-qt-runtime
-pkgver=0.4.93
+pkgver=0.4.94
 pkgrel=1
 pkgdesc='Quickshell QML runtime as a shared library with a C entry point'
 arch=(x86_64 aarch64)
@@ -44,7 +44,7 @@ provides=("dux-qt-base=$pkgver")
 conflicts=(dux-qt-base)
 replaces=(dux-qt-base)
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('8547d3197587884f63937b97f9dccd2ba5293ff4f745ee110d722b17e3ba236b')
+sha256sums=('0a2c071d184828ee5906075ff3d288e7edcf742d7174cd13cf5d9656ccf78902')
 
 build() {
   cmake -G Ninja -S "$pkgname-$pkgver" -B build \
