@@ -1,0 +1,53 @@
+# SPDX-FileCopyrightText: 2026 Arthur Celestino <138810414+arthurcelestinoe@users.noreply.github.com>
+# SPDX-License-Identifier: 0BSD
+# Maintainer: Arthur Celestino <138810414+arthurcelestinoe@users.noreply.github.com>
+#
+# Based on the reference PKGBUILD upstream ships in packaging/arch/PKGBUILD.
+# When bumping pkgver, compare it with that file for new dependencies or
+# build options.
+
+pkgname=darkmusic
+pkgver=0.1.1
+pkgrel=1
+pkgdesc='YouTube Music client built with Qt 6 and Kirigami'
+arch=(x86_64)
+url='https://github.com/arthurcelestinoe/DarkMusic'
+license=(GPL-3.0-or-later)
+depends=(breeze-icons
+         gcc-libs
+         glibc
+         hicolor-icon-theme
+         kcolorscheme
+         kconfig
+         kcoreaddons
+         ki18n
+         kiconthemes
+         kirigami
+         qqc2-desktop-style
+         qt6-base
+         qt6-declarative
+         qt6-multimedia
+         qt6-multimedia-ffmpeg
+         qt6-svg)
+makedepends=(cmake
+             extra-cmake-modules
+             ninja)
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('b56392b2339876022ed3664b5c0a05570e82b2af47d9a74fe62b0ba09b72e8cb')
+
+build() {
+	cmake -B build -S "DarkMusic-$pkgver" -G Ninja \
+		-DCMAKE_BUILD_TYPE=None \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DDARKMUSIC_BUILD_CLI=OFF
+	cmake --build build
+}
+
+check() {
+	# The tests run against local fake servers, never the network.
+	QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
